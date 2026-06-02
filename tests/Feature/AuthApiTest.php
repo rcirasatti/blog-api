@@ -166,4 +166,68 @@ class AuthApiTest extends TestCase
 
         $this->assertSecurityHeaders($response);
     }
+
+    /**
+     * Test: Login rate limiting triggers 429 after 10 requests
+     */
+    public function test_login_rate_limiting_exceeded(): void
+    {
+        // Hit 10 times (the login limit is 10/min)
+        for ($i = 0; $i < 10; $i++) {
+            $response = $this->postJson('/api/v1/login', [
+                'email' => 'login-rate-test@example.com',
+                'password' => 'wrongpassword'
+            ]);
+            $response->assertStatus(401);
+        }
+
+        // The 11th request must be throttled with status code 429
+        $response = $this->postJson('/api/v1/login', [
+            'email' => 'login-rate-test@example.com',
+            'password' => 'wrongpassword'
+        ]);
+
+        $response->assertStatus(429);
+    }
+
+    /**
+     * Test: API rate limiting triggers 429 after 60 requests
+     */
+    public function test_api_rate_limiting_exceeded(): void
+    {
+        // Hit 60 times (the api limit is 60/min)
+        for ($i = 0; $i < 60; $i++) {
+            $response = $this->getJson('/api/v1/posts');
+            $response->assertStatus(200);
+        }
+
+        // The 61st request must be throttled with status code 429
+        $response = $this->getJson('/api/v1/posts');
+        $response->assertStatus(429);
+    }
+
+    /**
+     * Test: Write rate limiting triggers 429 after 30 requests
+     */
+    public function test_write_rate_limiting_exceeded(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('access-token', ['post:create'])->plainTextToken;
+
+        // Hit 30 times (the write limit is 30/min)
+        for ($i = 0; $i < 30; $i++) {
+            $response = $this->withHeader('Authorization', "Bearer $token")
+                ->postJson('/api/v1/posts', [
+                    'title' => '', // Fails validation, but goes through write rate limiter
+                ]);
+            $response->assertStatus(422);
+        }
+
+        // The 31st request must be throttled with status code 429
+        $response = $this->withHeader('Authorization', "Bearer $token")
+            ->postJson('/api/v1/posts', [
+                'title' => '',
+            ]);
+        $response->assertStatus(429);
+    }
 }

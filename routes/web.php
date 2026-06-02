@@ -17,3 +17,10 @@ Route::get('/test-redis', function () {
         'message' => $value,
     ]);
 });
+
+// Route QA Console - Sesuai Laporan Praktikum
+Route::get('/qa/api-client', function () {
+    abort_unless(app()->environment(['local', 'testing']), 404);
+    return view('qa.api-client');
+});
+
