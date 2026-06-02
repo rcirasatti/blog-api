@@ -88,6 +88,54 @@ class HomepageTest extends SeleniumTestCase
         sleep(3);
 
         // =========================================================================
+        // SKENARIO 2.5: UJI LOGOUT & LOGIN ULANG SISTEM
+        // =========================================================================
+        $this->logConsole("SYSTEM_INFO", "Skenario 2.5: Menguji logout & login ulang...");
+        
+        // Klik Logout terlebih dahulu untuk menghancurkan sesi registrasi
+        $logoutBtn = $this->driver->findElement(WebDriverBy::id('logout-button'));
+        $this->driver->executeScript("arguments[0].click();", [$logoutBtn]);
+
+        // Tunggu status sesi kembali menjadi Guest
+        $this->driver->wait(10, 500)->until(
+            WebDriverExpectedCondition::textToBePresentInElement(
+                WebDriverBy::id('session-state'),
+                'STATUS: GUEST'
+            )
+        );
+        sleep(1.5);
+
+        // Klik tab "Login Sistem"
+        $tabLogin = $this->driver->findElement(WebDriverBy::id('tab-login'));
+        $this->driver->executeScript("arguments[0].click();", [$tabLogin]);
+        sleep(1.5);
+
+        // Isi form login dengan kredensial dummy yang baru dibuat tadi
+        $this->driver->findElement(WebDriverBy::id('login-email'))->sendKeys($randomEmail);
+        sleep(1);
+        $this->driver->findElement(WebDriverBy::id('login-password'))->sendKeys('password123');
+        sleep(1.5);
+
+        // Klik tombol Login
+        $loginBtn = $this->driver->findElement(WebDriverBy::id('login-button'));
+        $this->driver->executeScript("arguments[0].click();", [$loginBtn]);
+
+        // Tunggu status sesi berubah menjadi Logged In kembali
+        $this->driver->wait(10, 500)->until(
+            WebDriverExpectedCondition::textToBePresentInElement(
+                WebDriverBy::id('session-state'),
+                'LOGGED IN'
+            )
+        );
+
+        // Assert Sesi Berubah ke nama User kembali
+        $sessionStateText = $this->driver->findElement(WebDriverBy::id('session-state'))->getText();
+        $this->assertStringContainsString('QA AUTO TESTER', strtoupper($sessionStateText));
+
+        $this->logConsole("SYSTEM_INFO", "Skenario 2.5 Sukses: Logout & Login Ulang Berhasil. Menunggu 3 detik...");
+        sleep(3);
+
+        // =========================================================================
         // SKENARIO 3: UJI VALIDASI INPUT POSTINGAN (KOSONG)
         // =========================================================================
         // Bersihkan terminal log
